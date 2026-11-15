@@ -1,12 +1,12 @@
 # flick — arm64-only debug build.
 #
-# TEMPLATE. Move to .github/workflows/build-debug.yml once the V1 Gradle skeleton exists;
-# running it before that just produces a red X on every push.
-#
 # Rules it encodes (see AGENTS.md):
 #   - one APK, arm64-v8a only. Never all 8 ABI/flavour combos.
 #   - gradle.properties must keep kotlin.daemon.jvmargs=-Xmx4096m -XX:+UseParallelGC
 #   - no local builds, ever. This runner is the only place Gradle runs.
+#   - the signing key lives in repository secrets, never in the repo. The same key
+#     is reused on every build so -r installs upgrade instead of failing with a
+#     signature mismatch.
 
 name: build-debug
 
@@ -38,13 +38,38 @@ jobs:
           key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.FLICK_KEYSTORE_B64 }}
+        run: |
+          set -e
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::FLICK_KEYSTORE_B64 secret is missing. Refusing to build with a different key."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/flick.keystore"
+          echo "FLICK_KEYSTORE_PATH=$RUNNER_TEMP/flick.keystore" >> "$GITHUB_ENV"
+          keytool -list -v -keystore "$RUNNER_TEMP/flick.keystore" \
+            -storepass "${{ secrets.FLICK_KEYSTORE_PASSWORD }}" | grep -E "SHA256:" || true
+
       - name: Build devDebug (arm64-v8a only)
+        env:
+          FLICK_KEYSTORE_PASSWORD: ${{ secrets.FLICK_KEYSTORE_PASSWORD }}
+          FLICK_KEY_ALIAS: ${{ secrets.FLICK_KEY_ALIAS }}
+          FLICK_KEY_PASSWORD: ${{ secrets.FLICK_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleDevDebug \
             -Plastchat.abi.splits=true \
             --no-parallel \
             --stacktrace
+
+      - name: Verify signer
+        run: |
+          APK=$(ls app/build/outputs/apk/dev/debug/*arm64-v8a*.apk | head -1)
+          echo "APK: $APK"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256" || true
 
       - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v4

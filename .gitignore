@@ -9,3 +9,7 @@
 .cxx
 *.apk
 *.aab
+
+# signing keys live in GitHub secrets, never in the repo
+keystore/*.keystore
+keystore/*.jks

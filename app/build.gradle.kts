@@ -13,8 +13,8 @@ android {
         applicationId = "me.ammar.flick"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -41,12 +41,18 @@ android {
         }
     }
 
+    // Signing key comes from CI secrets so the repo never holds a private key.
+    // The local keystore stays as a fallback for anyone building without secrets.
+    val keystorePath = System.getenv("FLICK_KEYSTORE_PATH")
+        ?: "${rootDir}/keystore/debug.keystore"
+    val keystoreFile = file(keystorePath)
+
     signingConfigs {
         create("persistentDebug") {
-            storeFile = file("${rootDir}/keystore/debug.keystore")
-            storePassword = "androiddebugkey"
-            keyAlias = "androiddebugkey"
-            keyPassword = "androiddebugkey"
+            storeFile = if (keystoreFile.exists()) keystoreFile else null
+            storePassword = System.getenv("FLICK_KEYSTORE_PASSWORD") ?: "androiddebugkey"
+            keyAlias = System.getenv("FLICK_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("FLICK_KEY_PASSWORD") ?: "androiddebugkey"
         }
     }
 
