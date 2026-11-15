@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import me.ammar.flick.data.ServicePreferences
 import me.ammar.flick.model.TriggerModel
 import me.ammar.flick.service.screenshot.ScreenshotManager
@@ -85,7 +86,7 @@ class ActionDispatcher(
         }
     }
 
-    fun dispatchDirectAction(actionName: String) {
+    fun dispatchDirectAction(actionName: String, args: JsonObject? = null) {
         scope.launch {
             Log.i(TAG, "Dispatching direct action: $actionName")
             val extensionFile = repoSyncManager.getExtensionFile(actionName)
@@ -93,7 +94,7 @@ class ActionDispatcher(
 
             if (extensionFile != null && extensionFile.exists()) {
                 val scriptCode = extensionFile.readText()
-                quickJsRunner.executeScript(scriptCode)
+                quickJsRunner.executeScript(scriptCode, args)
                 outcome = "Executed $actionName.js via QuickJS"
             } else {
                 val dummyTrigger = TriggerModel(

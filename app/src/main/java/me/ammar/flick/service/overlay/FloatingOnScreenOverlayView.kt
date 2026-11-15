@@ -9,6 +9,7 @@ import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -44,11 +45,16 @@ class FloatingOnScreenOverlayView(
 ) : FrameLayout(context) {
 
     private val density = resources.displayMetrics.density
+    private val shownAt = SystemClock.uptimeMillis()
 
     init {
-        // Scrim background: tapping outside dismisses the overlay
+        // Scrim background: tapping outside dismisses the overlay.
+        // Ignore taps for the first moment: the finger that fired the gesture is
+        // usually still down when this window appears, and lifts straight onto us.
         setBackgroundColor(Color.parseColor("#77000000"))
-        setOnClickListener { onDismiss() }
+        setOnClickListener {
+            if (SystemClock.uptimeMillis() - shownAt > 400L) onDismiss()
+        }
 
         val cardWidth = (320 * density).toInt()
         val card = LinearLayout(context).apply {
@@ -182,6 +188,7 @@ object FloatingOnScreenOverlayManager {
     private const val TAG = "FloatingOverlayMgr"
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeOverlayView: FloatingOnScreenOverlayView? = null
+    private var activeWindowManager: WindowManager? = null
 
     fun show(
         service: AccessibilityService,
@@ -189,7 +196,10 @@ object FloatingOnScreenOverlayManager {
         onItemClicked: (OverlayMenuItem) -> Unit
     ) {
         mainHandler.post {
-            dismiss(service)
+            // Detach synchronously. Calling the public dismiss() here would post a
+            // second runnable that lands AFTER addView and removes the fresh view,
+            // which is exactly why the toolbar used to flash and disappear.
+            detachActive()
 
             val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             val overlay = FloatingOnScreenOverlayView(
@@ -217,6 +227,7 @@ object FloatingOnScreenOverlayManager {
             try {
                 windowManager.addView(overlay, params)
                 activeOverlayView = overlay
+                activeWindowManager = windowManager
                 Log.i(TAG, "Showing on-screen overlay: ${config.title}")
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed to show on-screen overlay", t)
@@ -225,16 +236,19 @@ object FloatingOnScreenOverlayManager {
     }
 
     fun dismiss(service: Context) {
-        mainHandler.post {
-            val view = activeOverlayView ?: return@post
-            activeOverlayView = null
-            val wm = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            try {
-                wm.removeView(view)
-                Log.i(TAG, "Dismissed on-screen overlay")
-            } catch (t: Throwable) {
-                // Ignored
-            }
+        mainHandler.post { detachActive() }
+    }
+
+    private fun detachActive() {
+        val view = activeOverlayView ?: return
+        val windowManager = activeWindowManager
+        activeOverlayView = null
+        activeWindowManager = null
+        try {
+            windowManager?.removeView(view)
+            Log.i(TAG, "Dismissed on-screen overlay")
+        } catch (t: Throwable) {
+            // View already detached, nothing to do
         }
     }
 }
