@@ -584,12 +584,12 @@ private fun DashboardTab(
                         Spacer(modifier = Modifier.width(AppSpacing.sm))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Shutter delay",
+                                text = "Panel close delay",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Wait before capturing so toolbars, sidebars and drawers finish closing",
+                                text = "Wait before the shutter, so a launcher panel can finish closing",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -614,7 +614,7 @@ private fun DashboardTab(
                     )
 
                     Text(
-                        text = "0 ms captures instantly. Raise it if a panel is still visible in the snip.",
+                        text = "0 ms is instant, so the notification shade is captured too. Raise it only if a panel app keeps ending up in the snip.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

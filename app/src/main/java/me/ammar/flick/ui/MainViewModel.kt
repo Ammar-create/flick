@@ -30,7 +30,7 @@ data class MainUiState(
     val isBatteryOptimizedIgnored: Boolean = false,
     val pullDistanceDp: Int = 40,
     val holdDurationMs: Long = 700L,
-    val captureDelayMs: Int = 260,
+    val captureDelayMs: Int = 0,
     val triggers: List<TriggerModel> = emptyList(),
     val installedPlugins: List<PluginEntry> = emptyList(),
     val syncState: SyncState = SyncState.Idle,

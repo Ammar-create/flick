@@ -22,9 +22,24 @@ class ServicePreferences(private val context: Context) {
     private val _holdDurationMs = MutableStateFlow(prefs.getLong(KEY_HOLD_DURATION, 600L))
     val holdDurationMs = _holdDurationMs.asStateFlow()
 
-    /** Wait before the shutter fires, so overlays (toolbox, panels, drawers) can collapse. */
-    private val _captureDelayMs = MutableStateFlow(prefs.getInt(KEY_CAPTURE_DELAY_MS, 260))
+    /**
+     * Extra wait before the shutter fires, so overlays owned by other apps (launcher panels)
+     * can collapse. Defaults to 0: any delay lets the notification shade finish closing,
+     * which eats the capture. Users who shoot from a panel app raise it themselves.
+     */
+    private val _captureDelayMs = MutableStateFlow(0)
     val captureDelayMs = _captureDelayMs.asStateFlow()
+
+    init {
+        // Migrate away the 260 ms default: it swallowed every notification-shade snip.
+        if (!prefs.getBoolean(KEY_DELAY_DEFAULT_V2, false)) {
+            prefs.edit()
+                .putInt(KEY_CAPTURE_DELAY_MS, 0)
+                .putBoolean(KEY_DELAY_DEFAULT_V2, true)
+                .apply()
+        }
+        _captureDelayMs.value = prefs.getInt(KEY_CAPTURE_DELAY_MS, 0)
+    }
 
     private val _triggers = MutableStateFlow<List<TriggerModel>>(loadTriggersInternal())
     val triggers = _triggers.asStateFlow()
@@ -130,5 +145,6 @@ class ServicePreferences(private val context: Context) {
         private const val KEY_PULL_DISTANCE = "flick_pull_distance"
         private const val KEY_HOLD_DURATION = "flick_hold_duration"
         private const val KEY_CAPTURE_DELAY_MS = "flick_capture_delay_ms"
+        private const val KEY_DELAY_DEFAULT_V2 = "flick_capture_delay_default_v2"
     }
 }
