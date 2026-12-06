@@ -53,6 +53,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Static shortcut declarations. Needed for tools that read the APK instead
+                 of querying ShortcutManager (Sensu, most panel/slice pickers). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Invisible target for every published launcher shortcut. -->

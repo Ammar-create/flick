@@ -3,4 +3,22 @@
     <string name="app_name">Flick</string>
     <string name="accessibility_service_name">Flick Edge Gesture Service</string>
     <string name="accessibility_service_description">Monitors edge gestures to trigger custom userscript extensions without modifying system navigation.</string>
+
+    <!-- Static shortcut labels -->
+    <string name="shortcut_disabled">Flick action unavailable</string>
+
+    <string name="shortcut_toolbox_short">Toolbox</string>
+    <string name="shortcut_toolbox_long">Open the floating action menu</string>
+
+    <string name="shortcut_snip_short">Snip Screen</string>
+    <string name="shortcut_snip_long">Crop the screen straight to the clipboard</string>
+
+    <string name="shortcut_ask_short">Ask LastChat</string>
+    <string name="shortcut_ask_long">Send selected or clipboard text to the assistant</string>
+
+    <string name="shortcut_download_short">Add Download</string>
+    <string name="shortcut_download_long">Open AB Download Manager with the clipboard URL</string>
+
+    <string name="shortcut_clean_short">Clean Link</string>
+    <string name="shortcut_clean_long">Strip trackers and copy the clean URL</string>
 </resources>

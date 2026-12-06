@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Static shortcut declarations. Sensu (and any other panel app that parses APKs instead
+    of querying ShortcutManager) only ever sees these, so every action has to exist here.
+
+    These IDs match the dynamic shortcuts published by ShortcutPublisher on purpose: a
+    dynamic shortcut with the same ID replaces the manifest one, so launchers show one entry
+    per action while APK-parsing tools still find the full list.
+
+    The targetPackage is a literal on purpose (getNonResourceString, resource refs don't
+    work) and is overridden per flavour: src/dev/res/xml/shortcuts.xml carries the .dev id.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="floating-toolbox"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_toolbox"
+        android:shortcutShortLabel="@string/shortcut_toolbox_short"
+        android:shortcutLongLabel="@string/shortcut_toolbox_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="me.ammar.flick.action.TOOLBOX"
+            android:targetPackage="me.ammar.flick"
+            android:targetClass="me.ammar.flick.ui.ShortcutActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="snip-to-clipboard"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_snip"
+        android:shortcutShortLabel="@string/shortcut_snip_short"
+        android:shortcutLongLabel="@string/shortcut_snip_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="me.ammar.flick.action.SNIP"
+            android:targetPackage="me.ammar.flick"
+            android:targetClass="me.ammar.flick.ui.ShortcutActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ask-lastchat"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ask"
+        android:shortcutShortLabel="@string/shortcut_ask_short"
+        android:shortcutLongLabel="@string/shortcut_ask_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="me.ammar.flick.action.ASK"
+            android:targetPackage="me.ammar.flick"
+            android:targetClass="me.ammar.flick.ui.ShortcutActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="abdm-add-download"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_download"
+        android:shortcutShortLabel="@string/shortcut_download_short"
+        android:shortcutLongLabel="@string/shortcut_download_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="me.ammar.flick.action.DOWNLOAD"
+            android:targetPackage="me.ammar.flick"
+            android:targetClass="me.ammar.flick.ui.ShortcutActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="link-cleaner"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_link"
+        android:shortcutShortLabel="@string/shortcut_clean_short"
+        android:shortcutLongLabel="@string/shortcut_clean_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="me.ammar.flick.action.CLEAN_LINK"
+            android:targetPackage="me.ammar.flick"
+            android:targetClass="me.ammar.flick.ui.ShortcutActionActivity" />
+    </shortcut>
+
+</shortcuts>
