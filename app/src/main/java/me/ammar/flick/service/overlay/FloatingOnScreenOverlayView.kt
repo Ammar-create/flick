@@ -190,6 +190,9 @@ object FloatingOnScreenOverlayManager {
     private var activeOverlayView: FloatingOnScreenOverlayView? = null
     private var activeWindowManager: WindowManager? = null
 
+    @Volatile
+    private var lastDetachAt = 0L
+
     fun show(
         service: AccessibilityService,
         config: OverlayMenuConfig,
@@ -206,7 +209,10 @@ object FloatingOnScreenOverlayManager {
                 context = service,
                 config = config,
                 onItemClicked = { item ->
-                    dismiss(service)
+                    // Detach synchronously, before the action runs. Posting the removal
+                    // (as dismiss() does) lets a screenshot fire while the card is still
+                    // attached, which is exactly how the toolbox ended up in captures.
+                    detachActive()
                     onItemClicked(item)
                 },
                 onDismiss = {
@@ -239,11 +245,34 @@ object FloatingOnScreenOverlayManager {
         mainHandler.post { detachActive() }
     }
 
+    /**
+     * Removes the overlay right now and reports whether a window was actually attached.
+     * Main thread only. Used by the screenshot pipeline, which cannot wait for a posted
+     * dismissal without risking the card being captured.
+     */
+    fun detachNow(): Boolean {
+        if (activeOverlayView == null) return false
+        detachActive()
+        return true
+    }
+
+    /**
+     * Milliseconds since the last overlay window was removed. The screenshot pipeline uses
+     * this instead of a blind delay: an overlay dismissed a moment ago still needs the
+     * compositor to catch up, while a gesture-triggered capture with no overlay waits zero.
+     */
+    fun millisSinceLastDetach(): Long {
+        val at = lastDetachAt
+        if (at == 0L) return Long.MAX_VALUE
+        return SystemClock.uptimeMillis() - at
+    }
+
     private fun detachActive() {
         val view = activeOverlayView ?: return
         val windowManager = activeWindowManager
         activeOverlayView = null
         activeWindowManager = null
+        lastDetachAt = SystemClock.uptimeMillis()
         try {
             windowManager?.removeView(view)
             Log.i(TAG, "Dismissed on-screen overlay")

@@ -10,29 +10,68 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import me.ammar.flick.service.overlay.FloatingOnScreenOverlayManager
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 object ScreenshotManager {
     private const val TAG = "ScreenshotManager"
+
+    /**
+     * Grace period after hiding our own overlay before the shutter fires. One frame is
+     * enough for the window itself; this covers the compositor hand-off and slow frames
+     * on this tablet without making the shortcut feel laggy.
+     */
+    private const val OVERLAY_SETTLE_MS = 260L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
 
     private var activeFloatingBar: FloatingSnipBarView? = null
     private var activeCropOverlay: SnipCropOverlayView? = null
 
-    fun triggerSnipWorkflow(service: AccessibilityService) {
+    @Volatile
+    private var lastOwnOverlayHideAt = 0L
+
+    fun triggerSnipWorkflow(service: AccessibilityService, extraDelayMs: Long = 0L) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             Toast.makeText(service, "Screenshot requires Android 11+", Toast.LENGTH_SHORT).show()
             return
         }
 
+        // Everything below has to happen on the main thread: the overlay windows are
+        // removed there, and the shutter must fire only after the surface is gone.
+        mainHandler.post {
+            // Flick's own windows are accessibility overlays. If the toolbox (or a stale
+            // snip bar) is still attached when takeScreenshot runs, it gets baked into the
+            // capture. Detach synchronously first, then give SurfaceFlinger a moment.
+            FloatingOnScreenOverlayManager.detachNow()
+            dismissAllOverlays(service)
+
+            // The toolbox is usually detached by its own click handler a few milliseconds
+            // before the script reaches this call, so measure from that detach rather than
+            // from "was a window attached right now".
+            val sinceDetach = minOf(
+                FloatingOnScreenOverlayManager.millisSinceLastDetach(),
+                millisSinceOwnOverlayHide()
+            )
+            val overlaySettle = if (sinceDetach < OVERLAY_SETTLE_MS) OVERLAY_SETTLE_MS - sinceDetach else 0L
+            val settleMs = maxOf(extraDelayMs, overlaySettle)
+            if (settleMs > 0L) {
+                mainHandler.postDelayed({ captureScreen(service) }, settleMs)
+            } else {
+                captureScreen(service)
+            }
+        }
+    }
+
+    private fun captureScreen(service: AccessibilityService) {
         try {
             service.takeScreenshot(
                 Display.DEFAULT_DISPLAY,
@@ -194,10 +233,17 @@ object ScreenshotManager {
         }
     }
 
+    private fun millisSinceOwnOverlayHide(): Long {
+        val at = lastOwnOverlayHideAt
+        if (at == 0L) return Long.MAX_VALUE
+        return SystemClock.uptimeMillis() - at
+    }
+
     private fun dismissFloatingBar(context: Context) {
         val bar = activeFloatingBar ?: return
         activeFloatingBar = null
         bar.cancelTimer()
+        lastOwnOverlayHideAt = SystemClock.uptimeMillis()
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         try {
             wm.removeView(bar)
@@ -209,6 +255,7 @@ object ScreenshotManager {
     private fun dismissCropOverlay(context: Context) {
         val overlay = activeCropOverlay ?: return
         activeCropOverlay = null
+        lastOwnOverlayHideAt = SystemClock.uptimeMillis()
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         try {
             wm.removeView(overlay)

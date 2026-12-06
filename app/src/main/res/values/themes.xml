@@ -15,4 +15,13 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+
+    <!-- Shortcut trampoline: no splash preview, no dim, no animation. The window has to
+         disappear without ever painting over the app a screenshot shortcut is capturing. -->
+    <style name="Theme.Flick.Invisible" parent="Theme.Flick.Translucent">
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

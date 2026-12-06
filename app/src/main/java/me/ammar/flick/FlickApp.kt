@@ -6,6 +6,7 @@ import me.ammar.flick.engine.ActionDispatcher
 import me.ammar.flick.engine.RepoSyncManager
 import me.ammar.flick.engine.ShizukuBridge
 import me.ammar.flick.service.FlickAccessibilityService
+import me.ammar.flick.shortcuts.ShortcutPublisher
 
 class FlickApp : Application() {
 
@@ -33,5 +34,9 @@ class FlickApp : Application() {
         actionDispatcher = ActionDispatcher(this, servicePreferences, repoSyncManager) {
             FlickAccessibilityService.instance
         }
+
+        // Register every action with the system shortcut manager on cold start.
+        // Signature-guarded inside, so this is a string compare on later launches.
+        ShortcutPublisher.refresh()
     }
 }

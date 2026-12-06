@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -85,6 +86,8 @@ import kotlin.math.min
 import me.ammar.flick.engine.SyncState
 import me.ammar.flick.model.PluginEntry
 import me.ammar.flick.model.TriggerModel
+import me.ammar.flick.shortcuts.FlickActionCatalog
+import me.ammar.flick.shortcuts.ShortcutPublisher
 import me.ammar.flick.ui.components.GroupedCard
 import me.ammar.flick.ui.components.GroupedPosition
 import me.ammar.flick.ui.components.MorphingPill
@@ -114,6 +117,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshStatus()
+        // Foreground is the safe moment to (re)publish launcher shortcuts without hitting
+        // the background rate limit. No-op when the action list has not changed.
+        ShortcutPublisher.refresh()
     }
 }
 
@@ -470,7 +476,7 @@ private fun DashboardTab(
 
                 // Test Zone Editor shortcut
                 GroupedCard(
-                    position = GroupedPosition.Last,
+                    position = GroupedPosition.Middle,
                     onClick = onNavigateToZones
                 ) {
                     Row(
@@ -503,6 +509,54 @@ private fun DashboardTab(
                                 text = "Edit",
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                // System shortcut registration
+                val shortcutCount = FlickActionCatalog.all(state.installedPlugins).size
+                GroupedCard(
+                    position = GroupedPosition.Last,
+                    onClick = {
+                        ShortcutPublisher.refresh(force = true)
+                        Toast.makeText(
+                            context,
+                            "$shortcutCount shortcuts refreshed",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SquircleIconBadge(
+                            imageVector = Icons.Outlined.Extension,
+                            contentDescription = "Shortcuts"
+                        )
+                        Spacer(modifier = Modifier.width(AppSpacing.sm))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "System Shortcuts",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "$shortcutCount actions exposed to launchers, panels and shortcut pickers",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Surface(
+                            shape = AppShapes.ButtonPill,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        ) {
+                            Text(
+                                text = "Refresh",
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }

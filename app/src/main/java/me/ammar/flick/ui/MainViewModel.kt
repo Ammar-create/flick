@@ -20,6 +20,7 @@ import me.ammar.flick.model.PluginEntry
 import me.ammar.flick.model.TriggerModel
 import me.ammar.flick.service.FlickAccessibilityService
 import me.ammar.flick.service.screenshot.ScreenshotManager
+import me.ammar.flick.shortcuts.ShortcutPublisher
 
 data class MainUiState(
     val isAccessibilityActive: Boolean = false,
@@ -136,6 +137,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun syncRepo(baseUrl: String = "http://127.0.0.1:8090") {
         viewModelScope.launch {
             repoSyncManager.syncRepo(baseUrl)
+            // New or removed plugins change the shortcut list.
+            ShortcutPublisher.refresh(force = true)
         }
     }
 
