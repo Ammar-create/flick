@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.net.Uri
@@ -23,6 +24,12 @@ import java.util.concurrent.Executors
 
 object ScreenshotManager {
     private const val TAG = "ScreenshotManager"
+
+    // Google app components verified on the Tab M9 (2026-12-06).
+    private const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
+    private const val LENS_SHARE_ACTIVITY = "com.google.android.apps.search.lens.LensShareEntryPointActivity"
+    private const val LENS_SEARCH_ACTIVITY = "com.google.android.apps.lens.SearchImageActivity"
+    private const val LENS_SEARCH_ACTION = "com.google.android.apps.photos.SEARCH_IMAGE"
 
     /**
      * Grace period after hiding our own overlay before the shutter fires. One frame is
@@ -135,20 +142,32 @@ object ScreenshotManager {
         }
     }
 
-    private fun showFloatingBar(service: AccessibilityService, bitmap: Bitmap) {
+    private fun showFloatingBar(
+        service: AccessibilityService,
+        bitmap: Bitmap,
+        mode: SnipBarMode = SnipBarMode.CAPTURED
+    ) {
         dismissAllOverlays(service)
 
         val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val barView = FloatingSnipBarView(
-            context = service,
+            ctx = service,
             bitmap = bitmap,
+            mode = mode,
             onCropClicked = {
                 dismissFloatingBar(service)
                 showCropOverlay(service, bitmap)
             },
             onCopyClicked = {
                 dismissFloatingBar(service)
-                saveAndCopyToClipboard(service, bitmap, isCropped = false)
+                saveAndCopyToClipboard(service, bitmap, isCropped = mode == SnipBarMode.CROPPED)
+            },
+            onLensClicked = {
+                dismissFloatingBar(service)
+                sendToLens(service, bitmap)
+            },
+            onCancelClicked = {
+                dismissFloatingBar(service)
             }
         )
 
@@ -177,7 +196,9 @@ object ScreenshotManager {
             fullBitmap = bitmap,
             onCropped = { croppedBitmap ->
                 dismissCropOverlay(service)
-                saveAndCopyToClipboard(service, croppedBitmap, isCropped = true)
+                // Hand the crop back to the bar instead of silently copying it: the user
+                // picks Save, Cancel, or Lens.
+                showFloatingBar(service, croppedBitmap, SnipBarMode.CROPPED)
             },
             onCancelled = {
                 dismissCropOverlay(service)
@@ -233,6 +254,88 @@ object ScreenshotManager {
                     Toast.makeText(context, "Error copying to clipboard", Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+    }
+
+    /**
+     * Hands the bitmap straight to Google Lens, clipboard untouched.
+     * Most specific route first, then progressively dumber fallbacks:
+     *   1. Google app's Lens share entry point (ACTION_SEND + image/png).
+     *   2. Photos' "search this image" Lens activity.
+     *   3. A plain share chooser, so the button never dead-ends.
+     */
+    private fun sendToLens(context: Context, bitmap: Bitmap) {
+        executor.execute {
+            val file = try {
+                val snipDir = File(context.cacheDir, "snip").apply { mkdirs() }
+                // Only previous Lens hand-offs are cleared; clipboard_snip.png stays put.
+                snipDir.listFiles()?.filter { it.name.startsWith("lens_") }?.forEach { it.delete() }
+                val target = File(snipDir, "lens_${System.currentTimeMillis()}.png")
+                FileOutputStream(target).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                target
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to stage image for Lens", t)
+                mainHandler.post {
+                    Toast.makeText(context, "Could not prepare image for Lens", Toast.LENGTH_SHORT).show()
+                }
+                return@execute
+            }
+
+            val uri = try {
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            } catch (t: Throwable) {
+                Log.e(TAG, "FileProvider failed for Lens image", t)
+                return@execute
+            }
+
+            mainHandler.post {
+                if (!tryLaunchLens(context, uri)) {
+                    shareImage(context, uri)
+                }
+            }
+        }
+    }
+
+    private fun lensIntent(context: Context, uri: Uri, action: String = Intent.ACTION_SEND): Intent =
+        Intent(action).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            // Explicit ClipData makes the read grant survive to the receiving app.
+            clipData = ClipData.newUri(context.contentResolver, "Screenshot", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    private fun tryLaunchLens(context: Context, uri: Uri): Boolean {
+        val attempts = listOf(
+            lensIntent(context, uri).apply {
+                setClassName(GOOGLE_PACKAGE, LENS_SHARE_ACTIVITY)
+            },
+            lensIntent(context, uri, LENS_SEARCH_ACTION).apply {
+                setClassName(GOOGLE_PACKAGE, LENS_SEARCH_ACTIVITY)
+            }
+        )
+        for (intent in attempts) {
+            try {
+                context.startActivity(intent)
+                return true
+            } catch (t: Throwable) {
+                Log.w(TAG, "Lens route failed: ${intent.component}", t)
+            }
+        }
+        return false
+    }
+
+    private fun shareImage(context: Context, uri: Uri) {
+        try {
+            val chooser = Intent.createChooser(lensIntent(context, uri), "Send to Lens").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(chooser)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Share chooser failed", t)
+            Toast.makeText(context, "No app available to open the image", Toast.LENGTH_SHORT).show()
         }
     }
 
