@@ -564,6 +564,64 @@ private fun DashboardTab(
             }
         }
 
+        // Snip timing
+        item {
+            SectionTitle("SNIP TIMING")
+            GroupedCard(position = GroupedPosition.Single) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    var delayValue by remember(state.captureDelayMs) {
+                        mutableFloatStateOf(state.captureDelayMs.toFloat())
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SquircleIconBadge(
+                            imageVector = Icons.Outlined.Crop,
+                            contentDescription = "Capture delay"
+                        )
+                        Spacer(modifier = Modifier.width(AppSpacing.sm))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Shutter delay",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Wait before capturing so toolbars, sidebars and drawers finish closing",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "${delayValue.toInt()} ms",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    Slider(
+                        value = delayValue,
+                        onValueChange = { delayValue = it },
+                        onValueChangeFinished = { viewModel.setCaptureDelayMs(delayValue.toInt()) },
+                        valueRange = 0f..1200f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary
+                        )
+                    )
+
+                    Text(
+                        text = "0 ms captures instantly. Raise it if a panel is still visible in the snip.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         // Live Event Logs
         item {
             SectionTitle("RECENT DISPATCH LOG")

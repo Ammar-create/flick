@@ -30,6 +30,7 @@ data class MainUiState(
     val isBatteryOptimizedIgnored: Boolean = false,
     val pullDistanceDp: Int = 40,
     val holdDurationMs: Long = 700L,
+    val captureDelayMs: Int = 260,
     val triggers: List<TriggerModel> = emptyList(),
     val installedPlugins: List<PluginEntry> = emptyList(),
     val syncState: SyncState = SyncState.Idle,
@@ -72,9 +73,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val physicsFlow = combine(
         servicePreferences.pullDistanceDp,
-        servicePreferences.holdDurationMs
-    ) { dist, hold ->
-        dist to hold
+        servicePreferences.holdDurationMs,
+        servicePreferences.captureDelayMs
+    ) { dist, hold, captureDelay ->
+        Triple(dist, hold, captureDelay)
     }
 
     val uiState: StateFlow<MainUiState> = combine(
@@ -85,7 +87,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         physicsFlow
     ) { status, triggers, repoData, logs, physics ->
         val (plugins, sync) = repoData
-        val (dist, hold) = physics
+        val (dist, hold, captureDelay) = physics
         MainUiState(
             isAccessibilityActive = status.isAccessibilityActive,
             isServiceMasterEnabled = status.isMasterEnabled,
@@ -94,6 +96,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isBatteryOptimizedIgnored = status.isBatteryOptimizedIgnored,
             pullDistanceDp = dist,
             holdDurationMs = hold,
+            captureDelayMs = captureDelay,
             triggers = triggers,
             installedPlugins = plugins,
             syncState = sync,
@@ -120,6 +123,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setHoldDurationMs(duration: Long) {
         servicePreferences.setHoldDurationMs(duration)
+    }
+
+    fun setCaptureDelayMs(delayMs: Int) {
+        servicePreferences.setCaptureDelayMs(delayMs)
     }
 
     fun addOrUpdateTrigger(trigger: TriggerModel) {

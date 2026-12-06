@@ -22,6 +22,10 @@ class ServicePreferences(private val context: Context) {
     private val _holdDurationMs = MutableStateFlow(prefs.getLong(KEY_HOLD_DURATION, 600L))
     val holdDurationMs = _holdDurationMs.asStateFlow()
 
+    /** Wait before the shutter fires, so overlays (toolbox, panels, drawers) can collapse. */
+    private val _captureDelayMs = MutableStateFlow(prefs.getInt(KEY_CAPTURE_DELAY_MS, 260))
+    val captureDelayMs = _captureDelayMs.asStateFlow()
+
     private val _triggers = MutableStateFlow<List<TriggerModel>>(loadTriggersInternal())
     val triggers = _triggers.asStateFlow()
 
@@ -40,6 +44,12 @@ class ServicePreferences(private val context: Context) {
         val clamped = duration.coerceIn(300L, 2000L)
         prefs.edit().putLong(KEY_HOLD_DURATION, clamped).apply()
         _holdDurationMs.value = clamped
+    }
+
+    fun setCaptureDelayMs(delayMs: Int) {
+        val clamped = delayMs.coerceIn(0, 1500)
+        prefs.edit().putInt(KEY_CAPTURE_DELAY_MS, clamped).apply()
+        _captureDelayMs.value = clamped
     }
 
     fun saveTriggers(triggersList: List<TriggerModel>) {
@@ -119,5 +129,6 @@ class ServicePreferences(private val context: Context) {
         private const val KEY_SERVICE_ENABLED = "flick_service_enabled"
         private const val KEY_PULL_DISTANCE = "flick_pull_distance"
         private const val KEY_HOLD_DURATION = "flick_hold_duration"
+        private const val KEY_CAPTURE_DELAY_MS = "flick_capture_delay_ms"
     }
 }

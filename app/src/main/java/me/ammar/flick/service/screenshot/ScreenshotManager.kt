@@ -62,7 +62,10 @@ object ScreenshotManager {
                 millisSinceOwnOverlayHide()
             )
             val overlaySettle = if (sinceDetach < OVERLAY_SETTLE_MS) OVERLAY_SETTLE_MS - sinceDetach else 0L
-            val settleMs = maxOf(extraDelayMs, overlaySettle)
+            // User-tunable floor from Settings. Panels and drawers owned by other apps
+            // (Sensu's sidebar, notification shade, keyboards) are invisible to us, so the
+            // only way to keep them out of the capture is to let the user buy time.
+            val settleMs = maxOf(extraDelayMs, overlaySettle, configuredDelayMs())
             if (settleMs > 0L) {
                 mainHandler.postDelayed({ captureScreen(service) }, settleMs)
             } else {
@@ -231,6 +234,12 @@ object ScreenshotManager {
                 }
             }
         }
+    }
+
+    private fun configuredDelayMs(): Long = try {
+        me.ammar.flick.FlickApp.instance.servicePreferences.captureDelayMs.value.toLong()
+    } catch (t: Throwable) {
+        0L
     }
 
     private fun millisSinceOwnOverlayHide(): Long {
