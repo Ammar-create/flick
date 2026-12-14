@@ -1,11 +1,13 @@
 package me.ammar.flick.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +29,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.ammar.flick.ui.theme.AppSize
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -72,6 +77,14 @@ fun WaveSlider(
         label = "thumbScale"
     )
 
+    // Snap while the finger is down (1:1 tracking), glide for taps and
+    // programmatic changes. No per-frame work when the slider is idle.
+    val glide by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = if (dragging) snap() else tween(durationMillis = 160),
+        label = "waveFraction"
+    )
+
     val primary = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
 
@@ -81,31 +94,46 @@ fun WaveSlider(
             .height(48.dp)
             .onSizeChanged { widthPx = it.width.toFloat() }
             .pointerInput(valueRange) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragging = true },
-                    onDragEnd = {
-                        dragging = false
-                        currentOnFinished?.invoke()
-                    },
-                    onDragCancel = { dragging = false },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        val usable = (size.width - AppSize.SliderThumbWidth.toPx()).coerceAtLeast(1f)
-                        val next = (currentFraction + dragAmount / usable).coerceIn(0f, 1f)
-                        currentOnValueChange(valueRange.start + next * span)
-                    }
-                )
-            }
-            .pointerInput(valueRange) {
-                detectTapGestures(
-                    onTap = { offset ->
-                        val usable = (size.width - AppSize.SliderThumbWidth.toPx()).coerceAtLeast(1f)
-                        val target = ((offset.x - AppSize.SliderThumbWidth.toPx() / 2f) / usable).coerceIn(0f, 1f)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val thumbHalf = AppSize.SliderThumbWidth.toPx() / 2f
+                    val usable = (size.width - AppSize.SliderThumbWidth.toPx()).coerceAtLeast(1f)
+
+                    fun commit(x: Float) {
+                        val target = ((x - thumbHalf) / usable).coerceIn(0f, 1f)
                         currentOnValueChange(valueRange.start + target * span)
-                        currentOnFinished?.invoke()
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
-                )
+
+                    // Tapping anywhere on the track jumps the thumb there.
+                    dragging = true
+                    commit(down.position.x)
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+
+                    var pastSlop = false
+                    var accumulated = 0f
+                    val touchSlop = viewConfiguration.touchSlop
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.changedToUpIgnoreConsumed()) {
+                            change.consume()
+                            break
+                        }
+                        val dx = change.positionChange().x
+                        if (!pastSlop) {
+                            accumulated += dx
+                            if (abs(accumulated) > touchSlop) pastSlop = true
+                        }
+                        if (pastSlop) {
+                            change.consume()
+                            commit(change.position.x)
+                        }
+                    }
+
+                    dragging = false
+                    currentOnFinished?.invoke()
+                }
             }
     ) {
         Canvas(
@@ -127,7 +155,7 @@ fun WaveSlider(
                 cap = StrokeCap.Round
             )
 
-            val endX = size.width * fraction
+            val endX = size.width * glide
             if (endX <= stroke) return@Canvas
 
             val path = Path()
@@ -151,7 +179,7 @@ fun WaveSlider(
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .offset { IntOffset((travel * fraction).roundToInt(), 0) }
+                .offset { IntOffset((travel * glide).roundToInt(), 0) }
                 .size(
                     width = AppSize.SliderThumbWidth,
                     height = AppSize.SliderThumbHeight * thumbScale
