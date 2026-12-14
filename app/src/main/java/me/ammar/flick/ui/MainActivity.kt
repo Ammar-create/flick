@@ -9,14 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,6 +153,7 @@ fun MainScreen(viewModel: MainViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.systemBars)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -167,13 +164,10 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             )
 
-            AnimatedContent(
+            Crossfade(
                 targetState = selectedTab,
                 modifier = Modifier.weight(1f),
-                transitionSpec = {
-                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.96f)) togetherWith
-                        (fadeOut(tween(140)) + scaleOut(targetScale = 1.02f))
-                },
+                animationSpec = tween(durationMillis = 140),
                 label = "tabContent"
             ) { tab ->
                 when (tab) {

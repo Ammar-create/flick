@@ -14,6 +14,8 @@ import android.view.MotionEvent
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import me.ammar.flick.service.overlay.OverlayPalette
+import me.ammar.flick.service.overlay.roundedBackground
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -33,16 +35,16 @@ class SnipCropOverlayView(
     private var lastTouchY = 0f
 
     private val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#99000000") // 60% black scrim
+        color = OverlayPalette.Scrim
         style = Paint.Style.FILL
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#D8B4D8") // Lilac crop border
+        color = OverlayPalette.Primary
         style = Paint.Style.STROKE
         strokeWidth = 2.5f * density
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#D8B4D8")
+        color = OverlayPalette.Primary
         style = Paint.Style.FILL
     }
 
@@ -58,24 +60,17 @@ class SnipCropOverlayView(
             val padH = (20 * density).toInt()
             val padV = (10 * density).toInt()
             setPadding(padH, padV, padH, padV)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#EE1F1820"))
-                cornerRadius = 100 * density
-                setStroke((1.5f * density).toInt(), Color.parseColor("#4ED8B4D8"))
-            }
+            background = roundedBackground(100f, OverlayPalette.Surface, density)
         }
 
         val cancelBtn = TextView(context).apply {
             text = "Cancel"
-            setTextColor(Color.parseColor("#F5EEF5"))
+            setTextColor(OverlayPalette.OnSurface)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             val btnPadH = (16 * density).toInt()
             val btnPadV = (8 * density).toInt()
             setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#382C36"))
-                cornerRadius = 100 * density
-            }
+            background = roundedBackground(100f, OverlayPalette.SurfaceHighest, density)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -86,16 +81,13 @@ class SnipCropOverlayView(
 
         val doneBtn = TextView(context).apply {
             text = "Done (Copy)"
-            setTextColor(Color.parseColor("#3A2338"))
+            setTextColor(OverlayPalette.OnPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             paint.isFakeBoldText = true
             val btnPadH = (20 * density).toInt()
             val btnPadV = (8 * density).toInt()
             setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#D8B4D8"))
-                cornerRadius = 100 * density
-            }
+            background = roundedBackground(100f, OverlayPalette.Primary, density)
             setOnClickListener {
                 val cropped = cropBitmap()
                 onCropped(cropped)

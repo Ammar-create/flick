@@ -2,6 +2,7 @@ package me.ammar.flick.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +22,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -32,12 +34,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.ammar.flick.ui.theme.AppSize
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
- * Wave slider: a LinearWavyProgressIndicator track with a pill thumb. The wave
- * flattens to 0.25 amplitude while scrubbing and springs back on release, and
- * the thumb stretches from a dot into a bar while held.
+ * Wave slider: a static sine-wave track drawn in Canvas, with a pill thumb.
+ * The wave is painted only when the value changes, so nothing animates while
+ * the slider sits still. The thumb stretches while held.
  */
 @Composable
 fun WaveSlider(
@@ -62,22 +66,19 @@ fun WaveSlider(
     val travel = (widthPx - thumbWidthPx).coerceAtLeast(1f)
 
     val haptics = LocalHapticFeedback.current
-    val amplitude by animateFloatAsState(
-        targetValue = if (dragging) 0.25f else 1f,
-        animationSpec = spring(dampingRatio = 1f, stiffness = 800f),
-        label = "waveAmplitude"
-    )
     val thumbScale by animateFloatAsState(
-        targetValue = if (dragging) 1.15f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 700f),
+        targetValue = if (dragging) 1.12f else 1f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 1200f),
         label = "thumbScale"
     )
-    val strokePx = with(density) { 6.dp.toPx() }
+
+    val primary = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(48.dp)
             .onSizeChanged { widthPx = it.width.toFloat() }
             .pointerInput(valueRange) {
                 detectHorizontalDragGestures(
@@ -107,18 +108,45 @@ fun WaveSlider(
                 )
             }
     ) {
-        LinearWavyProgressIndicator(
-            progress = { fraction },
+        Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.CenterStart),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            stroke = Stroke(width = strokePx, cap = StrokeCap.Round),
-            trackStroke = Stroke(width = strokePx, cap = StrokeCap.Round),
-            amplitude = { amplitude },
-            wavelength = 28.dp
-        )
+                .height(24.dp)
+                .align(Alignment.CenterStart)
+        ) {
+            val stroke = 6.dp.toPx()
+            val centerY = size.height / 2f
+            val amplitude = 3.2.dp.toPx()
+            val wavelength = 26.dp.toPx()
+
+            drawLine(
+                color = track,
+                start = Offset(0f, centerY),
+                end = Offset(size.width, centerY),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round
+            )
+
+            val endX = size.width * fraction
+            if (endX <= stroke) return@Canvas
+
+            val path = Path()
+            path.moveTo(0f, centerY)
+            var x = 0f
+            val step = 3f
+            while (x < endX) {
+                x = (x + step).coerceAtMost(endX)
+                val wave = sin((x / wavelength) * 2f * PI.toFloat()) * amplitude
+                path.lineTo(x, centerY + wave)
+            }
+            path.lineTo(endX, centerY)
+
+            drawPath(
+                path = path,
+                color = primary,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -128,7 +156,7 @@ fun WaveSlider(
                     width = AppSize.SliderThumbWidth,
                     height = AppSize.SliderThumbHeight * thumbScale
                 )
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                .background(primary, CircleShape)
         )
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background matches the Ember dark surface so the first frame of
+         the process never flashes white before Compose paints. -->
+    <color name="flick_window_background">#FF140C09</color>
+</resources>

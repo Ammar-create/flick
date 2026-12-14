@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import me.ammar.flick.service.overlay.OverlayPalette
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.os.Handler
@@ -62,11 +63,11 @@ class UbikiWaveOverlayView(
 
     // Paints
     private val waveFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#EE1F1820") // Flick dark plum surface
+        color = OverlayPalette.Surface
         style = Paint.Style.FILL
     }
     private val waveStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#D8B4D8") // Lilac border
+        color = OverlayPalette.Primary
         style = Paint.Style.STROKE
         strokeWidth = 2.5f * density
     }
@@ -80,7 +81,7 @@ class UbikiWaveOverlayView(
         strokeWidth = 3f * density
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#F5EEF5")
+        color = OverlayPalette.OnSurface
         textSize = 12f * density
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
@@ -433,16 +434,16 @@ class UbikiWaveOverlayView(
         val badgeRadius = 24f * density
 
         badgePaint.color = if (isPrimed) {
-            Color.parseColor("#FFD8B4D8") // Full Lilac accent when primed
+            OverlayPalette.Primary // Full accent when primed
         } else {
-            Color.parseColor("#44D8B4D8") // Subtle lilac tint
+            OverlayPalette.PrimaryLow // Subtle tint while arming
         }
         canvas.drawCircle(badgeCenterX, badgeCenterY, badgeRadius, badgePaint)
 
         arrowPaint.color = if (isPrimed) {
-            Color.parseColor("#FF1F1820")
+            OverlayPalette.OnPrimary
         } else {
-            Color.parseColor("#FFFFFFFF")
+            OverlayPalette.OnSurface
         }
 
         arrowPath.reset()

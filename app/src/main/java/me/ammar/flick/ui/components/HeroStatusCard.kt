@@ -1,7 +1,5 @@
 package me.ammar.flick.ui.components
 
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +36,7 @@ fun HeroStatusCard(
     val content = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
 
     Surface(
-        modifier = modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.8f, stiffness = 380f)),
+        modifier = modifier.fillMaxWidth(),
         shape = FlickShapes.Hero,
         color = container,
         contentColor = content

@@ -21,7 +21,7 @@ fun Modifier.pressScale(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f),
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 1200f),
         label = "pressScale"
     )
     return this.graphicsLayer {

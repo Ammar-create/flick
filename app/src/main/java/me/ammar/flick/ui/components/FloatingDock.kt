@@ -1,23 +1,24 @@
 package me.ammar.flick.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,12 +34,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.ammar.flick.ui.theme.AppSize
+import me.ammar.flick.ui.theme.FlickShapes
 
 data class DockItem(val label: String, val icon: ImageVector)
 
 /**
- * Floating pill navigation. The selected tab expands its weight (1.0 -> 1.9)
- * and grows a primaryContainer pill; the label fades in only when selected.
+ * Floating pill navigation. Layout never changes size, so only the selected
+ * pill colour animates: no per-frame re-measure on a 4 GB tablet.
  */
 @Composable
 fun FloatingDock(
@@ -52,13 +54,14 @@ fun FloatingDock(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 3.dp,
+        tonalElevation = 2.dp,
         shadowElevation = 8.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(6.dp),
+                .height(AppSize.DockHeight)
+                .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -66,7 +69,8 @@ fun FloatingDock(
                 DockTab(
                     item = item,
                     selected = index == selectedIndex,
-                    onClick = { onSelect(index) }
+                    onClick = { onSelect(index) },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -81,52 +85,42 @@ private fun RowScope.DockTab(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val weight by animateFloatAsState(
-        targetValue = if (selected) 1.9f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
-        label = "dockWeight"
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        animationSpec = tween(durationMillis = 180),
+        label = "dockContainer"
     )
-    val container = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     val tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Box(
+    Column(
         modifier = modifier
-            .weight(weight)
-            .height(AppSize.DockItem)
-            .pressScale(interactionSource, 0.90f)
-            .clip(CircleShape)
-            .background(container, CircleShape)
+            .fillMaxHeight()
+            .padding(vertical = 6.dp)
+            .pressScale(interactionSource, 0.94f)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(container)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
                 role = Role.Tab,
                 onClick = onClick
             ),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = item.icon,
-                contentDescription = item.label,
-                modifier = Modifier.size(AppSize.Icon),
-                tint = tint
-            )
-            AnimatedVisibility(visible = selected) {
-                Row {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        color = tint,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
+        Icon(
+            imageVector = item.icon,
+            contentDescription = item.label,
+            modifier = Modifier.size(20.dp),
+            tint = tint
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.labelSmallEmphasized,
+            color = tint,
+            maxLines = 1
+        )
     }
 }
 

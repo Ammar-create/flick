@@ -2,11 +2,8 @@ package me.ammar.flick.service.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
-import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -16,9 +13,9 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.material3.MaterialShapes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -37,6 +34,11 @@ data class OverlayMenuConfig(
     val items: List<OverlayMenuItem> = emptyList()
 )
 
+/**
+ * Floating toolbox window. View-based on purpose: it is hosted by the
+ * accessibility service, outside any composition, so it carries the Ember tokens
+ * from [OverlayPalette] instead of MaterialTheme.
+ */
 class FloatingOnScreenOverlayView(
     context: Context,
     private val config: OverlayMenuConfig,
@@ -47,11 +49,19 @@ class FloatingOnScreenOverlayView(
     private val density = resources.displayMetrics.density
     private val shownAt = SystemClock.uptimeMillis()
 
+    private val badgePolygons = listOf(
+        MaterialShapes.Cookie9Sided,
+        MaterialShapes.Clover4Leaf,
+        MaterialShapes.Pentagon,
+        MaterialShapes.Gem,
+        MaterialShapes.Cookie12Sided,
+        MaterialShapes.Arch
+    )
+
     init {
-        // Scrim background: tapping outside dismisses the overlay.
-        // Ignore taps for the first moment: the finger that fired the gesture is
-        // usually still down when this window appears, and lifts straight onto us.
-        setBackgroundColor(Color.parseColor("#77000000"))
+        // Scrim: tapping outside dismisses. Taps during the first 400 ms are
+        // ignored, because the finger that fired the gesture is still down.
+        setBackgroundColor(OverlayPalette.Scrim)
         setOnClickListener {
             if (SystemClock.uptimeMillis() - shownAt > 400L) onDismiss()
         }
@@ -61,26 +71,19 @@ class FloatingOnScreenOverlayView(
             orientation = LinearLayout.VERTICAL
             val pad = (20 * density).toInt()
             setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#EE1F1822")) // Plum surface container
-                cornerRadius = 24 * density
-                setStroke((1.5f * density).toInt(), Color.parseColor("#4ED8B4D8"))
-            }
-            elevation = 16 * density
-            // Prevent taps inside card from closing
-            setOnClickListener { /* Consume click */ }
+            background = roundedBackground(28f, OverlayPalette.Surface, density)
+            elevation = 20 * density
+            setOnClickListener { /* consume taps inside the card */ }
         }
 
-        // Header Row
+        // Header
         val headerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = (14 * density).toInt()
-            }
+            ).apply { bottomMargin = (16 * density).toInt() }
         }
 
         val titleCol = LinearLayout(context).apply {
@@ -88,93 +91,97 @@ class FloatingOnScreenOverlayView(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val titleTv = TextView(context).apply {
+        titleCol.addView(TextView(context).apply {
             text = config.title
-            setTextColor(Color.parseColor("#F5EEF5"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextColor(OverlayPalette.OnSurface)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             paint.isFakeBoldText = true
-        }
-        titleCol.addView(titleTv)
+        })
 
         if (!config.subtitle.isNullOrBlank()) {
-            val subTv = TextView(context).apply {
+            titleCol.addView(TextView(context).apply {
                 text = config.subtitle
-                setTextColor(Color.parseColor("#A898A6"))
+                setTextColor(OverlayPalette.OnSurfaceVariant)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                setPadding(0, (2 * density).toInt(), 0, 0)
-            }
-            titleCol.addView(subTv)
+                setPadding(0, (3 * density).toInt(), 0, 0)
+            })
         }
         headerRow.addView(titleCol)
 
-        // Close button (X)
         val closeBtn = TextView(context).apply {
             text = "X"
-            setTextColor(Color.parseColor("#D8B4D8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(OverlayPalette.OnSurfaceVariant)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             paint.isFakeBoldText = true
             gravity = Gravity.CENTER
-            val btnSize = (32 * density).toInt()
+            val btnSize = (34 * density).toInt()
             layoutParams = LinearLayout.LayoutParams(btnSize, btnSize)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#342735"))
-                cornerRadius = 16 * density
-            }
+            background = roundedBackground(17f, OverlayPalette.SurfaceHighest, density)
             setOnClickListener { onDismiss() }
         }
         headerRow.addView(closeBtn)
         card.addView(headerRow)
 
-        // Action Item Buttons
-        for (item in config.items) {
-            val itemBtn = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                val itemPadH = (16 * density).toInt()
+        // Items
+        config.items.forEachIndexed { index, item ->
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                val itemPadH = (14 * density).toInt()
                 val itemPadV = (12 * density).toInt()
                 setPadding(itemPadH, itemPadV, itemPadH, itemPadV)
-                val itemBg = GradientDrawable().apply {
-                    setColor(Color.parseColor("#2E2330"))
-                    cornerRadius = 14 * density
-                    setStroke((1 * density).toInt(), Color.parseColor("#3D323E"))
-                }
-                background = RippleDrawable(
-                    ColorStateList.valueOf(Color.parseColor("#33D8B4D8")),
-                    itemBg,
-                    null
-                )
+                background = withRipple(roundedBackground(18f, OverlayPalette.SurfaceHigh, density))
                 isClickable = true
                 isFocusable = true
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    bottomMargin = (8 * density).toInt()
-                }
-
-                setOnClickListener {
-                    onItemClicked(item)
-                }
+                ).apply { bottomMargin = (8 * density).toInt() }
+                setOnClickListener { onItemClicked(item) }
             }
 
-            val itemTitleTv = TextView(context).apply {
+            // Letter badge inside an organic polygon silhouette.
+            val badge = FrameLayout(context).apply {
+                val size = (38 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = (12 * density).toInt()
+                }
+                background = PolygonDrawable(badgePolygons[index % badgePolygons.size], OverlayPalette.PrimaryContainer)
+                addView(TextView(context).apply {
+                    text = item.title.take(1).uppercase()
+                    setTextColor(OverlayPalette.OnPrimaryContainer)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    paint.isFakeBoldText = true
+                    gravity = Gravity.CENTER
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                })
+            }
+            row.addView(badge)
+
+            val textCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textCol.addView(TextView(context).apply {
                 text = item.title
-                setTextColor(Color.parseColor("#F5EEF5"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextColor(OverlayPalette.OnSurface)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 paint.isFakeBoldText = true
-            }
-            itemBtn.addView(itemTitleTv)
-
+            })
             if (!item.subtitle.isNullOrBlank()) {
-                val itemSubTv = TextView(context).apply {
+                textCol.addView(TextView(context).apply {
                     text = item.subtitle
-                    setTextColor(Color.parseColor("#A898A6"))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(OverlayPalette.OnSurfaceVariant)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     setPadding(0, (2 * density).toInt(), 0, 0)
-                }
-                itemBtn.addView(itemSubTv)
+                })
             }
+            row.addView(textCol)
 
-            card.addView(itemBtn)
+            card.addView(row)
         }
 
         val cardLp = LayoutParams(cardWidth, LayoutParams.WRAP_CONTENT).apply {
