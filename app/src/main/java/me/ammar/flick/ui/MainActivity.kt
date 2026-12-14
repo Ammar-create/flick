@@ -392,7 +392,7 @@ private fun DashboardTab(
                 )
                 ActionTile(
                     title = "Zone editor",
-                    subtitle = "${state.triggers.size} zones configured",
+                    subtitle = if (state.triggers.size == 1) "1 zone configured" else "${state.triggers.size} zones configured",
                     imageVector = Icons.Outlined.Swipe,
                     onClick = onNavigateToZones,
                     modifier = Modifier.weight(1f),

@@ -19,6 +19,9 @@ import me.ammar.flick.ui.theme.FlickShapes
 import me.ammar.flick.ui.theme.SignalAmber
 import me.ammar.flick.ui.theme.SignalGreen
 
+private fun plural(count: Int, noun: String): String =
+    if (count == 1) "1 $noun" else "$count ${noun}s"
+
 /**
  * Tucked-corner hero: oversized state headline, tonal container, and the master
  * switch living inside the card instead of in the app bar.
@@ -74,8 +77,8 @@ fun HeroStatusCard(
             Text(
                 text = when {
                     !accessibilityActive -> "Accessibility service is off, so nothing is armed yet."
-                    enabled -> "$zoneCount zones armed across $pluginCount extensions."
-                    else -> "$zoneCount zones are configured and waiting for the switch."
+                    enabled -> "${plural(zoneCount, "zone")} armed across ${plural(pluginCount, "extension")}."
+                    else -> "${if (zoneCount == 1) "1 zone is" else "$zoneCount zones are"} configured and waiting for the switch."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = content.copy(alpha = 0.78f)
