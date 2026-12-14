@@ -1,66 +1,117 @@
 package me.ammar.flick.ui.theme
 
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// MetroList Plum & AMOLED Dark Palette
-val PlumBackground = Color(0xFF140E14)
-val PlumSurface = Color(0xFF161214)
-val PlumSurfaceContainer = Color(0xFF1F1820)
-val PlumSurfaceHigh = Color(0xFF2B202C)
-val PlumSurfaceHighest = Color(0xFF382C36)
+// Flick Ember — warm tonal palette generated from an Apricot primary seed (#F2762E)
+// with a Deep Teal tertiary seed (#00838F). Used whenever dynamic wallpaper colour
+// is unavailable (API < 31) or switched off.
 
-val PlumPrimary = Color(0xFFD8B4D8)
-val PlumOnPrimary = Color(0xFF3A2338)
-val PlumPrimaryContainer = Color(0xFF4A3448)
-val PlumOnPrimaryContainer = Color(0xFFF3DEF3)
-
-val PlumSecondary = Color(0xFFC7B6C8)
-val PlumOnSecondary = Color(0xFF352936)
-val PlumSecondaryContainer = Color(0xFF4C3E4D)
-val PlumOnSecondaryContainer = Color(0xFFE5D7E6)
-
-val PlumTertiary = Color(0xFFDFBFB2)
-val PlumOnTertiary = Color(0xFF432C23)
-val PlumTertiaryContainer = Color(0xFF5B4238)
-val PlumOnTertiaryContainer = Color(0xFFFDDCD0)
-
-val PlumTextPrimary = Color(0xFFF5EEF5)
-val PlumTextMuted = Color(0xFFA898A6)
-val PlumOutline = Color(0xFF4E3E4C)
-val PlumOutlineVariant = Color(0xFF382B37)
-
-val StatusGreen = Color(0xFF81C784)
-val StatusGreenContainer = Color(0xFF1E3A20)
-val StatusOrange = Color(0xFFFFB74D)
-val StatusOrangeContainer = Color(0xFF3E2914)
-val StatusRed = Color(0xFFE57373)
-val StatusRedContainer = Color(0xFF3E1818)
-
-val FlickDarkColorScheme = darkColorScheme(
-    primary = PlumPrimary,
-    onPrimary = PlumOnPrimary,
-    primaryContainer = PlumPrimaryContainer,
-    onPrimaryContainer = PlumOnPrimaryContainer,
-    secondary = PlumSecondary,
-    onSecondary = PlumOnSecondary,
-    secondaryContainer = PlumSecondaryContainer,
-    onSecondaryContainer = PlumOnSecondaryContainer,
-    tertiary = PlumTertiary,
-    onTertiary = PlumOnTertiary,
-    tertiaryContainer = PlumTertiaryContainer,
-    onTertiaryContainer = PlumOnTertiaryContainer,
-    background = PlumBackground,
-    onBackground = PlumTextPrimary,
-    surface = PlumSurface,
-    onSurface = PlumTextPrimary,
-    surfaceVariant = PlumSurfaceHigh,
-    onSurfaceVariant = PlumTextMuted,
-    surfaceContainerLowest = PlumBackground,
-    surfaceContainerLow = PlumSurface,
-    surfaceContainer = PlumSurfaceContainer,
-    surfaceContainerHigh = PlumSurfaceHigh,
-    surfaceContainerHighest = PlumSurfaceHighest,
-    outline = PlumOutline,
-    outlineVariant = PlumOutlineVariant,
+val EmberDarkColorScheme = darkColorScheme(
+    primary = Color(0xFFFFB692),
+    onPrimary = Color(0xFF562000),
+    primaryContainer = Color(0xFF793000),
+    onPrimaryContainer = Color(0xFFFFDBCB),
+    inversePrimary = Color(0xFF9F4200),
+    secondary = Color(0xFFEEBD9B),
+    onSecondary = Color(0xFF472911),
+    secondaryContainer = Color(0xFF613F26),
+    onSecondaryContainer = Color(0xFFFFDCC5),
+    tertiary = Color(0xFF73D5E2),
+    onTertiary = Color(0xFF00363C),
+    tertiaryContainer = Color(0xFF004F56),
+    onTertiaryContainer = Color(0xFF91F1FF),
+    background = Color(0xFF1A120E),
+    onBackground = Color(0xFFF0DFD8),
+    surface = Color(0xFF1A120E),
+    onSurface = Color(0xFFF0DFD8),
+    surfaceVariant = Color(0xFF55433A),
+    onSurfaceVariant = Color(0xFFDBC1B6),
+    surfaceTint = Color(0xFFFFB692),
+    inverseSurface = Color(0xFFF0DFD8),
+    inverseOnSurface = Color(0xFF382E2A),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFFA38C82),
+    outlineVariant = Color(0xFF55433A),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF423732),
+    surfaceDim = Color(0xFF1A120E),
+    surfaceContainerLowest = Color(0xFF140C09),
+    surfaceContainerLow = Color(0xFF221A16),
+    surfaceContainer = Color(0xFF271E19),
+    surfaceContainerHigh = Color(0xFF322823),
+    surfaceContainerHighest = Color(0xFF3D332E),
+    primaryFixed = Color(0xFFFFDBCB),
+    primaryFixedDim = Color(0xFFFFB692),
+    onPrimaryFixed = Color(0xFF341100),
+    onPrimaryFixedVariant = Color(0xFF793000),
+    secondaryFixed = Color(0xFFFFDCC5),
+    secondaryFixedDim = Color(0xFFEEBD9B),
+    onSecondaryFixed = Color(0xFF2E1502),
+    onSecondaryFixedVariant = Color(0xFF613F26),
+    tertiaryFixed = Color(0xFF91F1FF),
+    tertiaryFixedDim = Color(0xFF73D5E2),
+    onTertiaryFixed = Color(0xFF001F23),
+    onTertiaryFixedVariant = Color(0xFF004F56),
 )
+
+val EmberLightColorScheme = lightColorScheme(
+    primary = Color(0xFF9F4200),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFFDBCB),
+    onPrimaryContainer = Color(0xFF793000),
+    inversePrimary = Color(0xFFFFB692),
+    secondary = Color(0xFF7C563B),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFFFDCC5),
+    onSecondaryContainer = Color(0xFF613F26),
+    tertiary = Color(0xFF006972),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFF91F1FF),
+    onTertiaryContainer = Color(0xFF004F56),
+    background = Color(0xFFFFF8F6),
+    onBackground = Color(0xFF221A16),
+    surface = Color(0xFFFFF8F6),
+    onSurface = Color(0xFF221A16),
+    surfaceVariant = Color(0xFFF8DDD1),
+    onSurfaceVariant = Color(0xFF55433A),
+    surfaceTint = Color(0xFF9F4200),
+    inverseSurface = Color(0xFF382E2A),
+    inverseOnSurface = Color(0xFFFFEDE6),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF93000A),
+    outline = Color(0xFF887369),
+    outlineVariant = Color(0xFFDBC1B6),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFFFF8F6),
+    surfaceDim = Color(0xFFE8D7D0),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFF1EB),
+    surfaceContainer = Color(0xFFFCEAE3),
+    surfaceContainerHigh = Color(0xFFF6E5DE),
+    surfaceContainerHighest = Color(0xFFF0DFD8),
+    primaryFixed = Color(0xFFFFDBCB),
+    primaryFixedDim = Color(0xFFFFB692),
+    onPrimaryFixed = Color(0xFF341100),
+    onPrimaryFixedVariant = Color(0xFF793000),
+    secondaryFixed = Color(0xFFFFDCC5),
+    secondaryFixedDim = Color(0xFFEEBD9B),
+    onSecondaryFixed = Color(0xFF2E1502),
+    onSecondaryFixedVariant = Color(0xFF613F26),
+    tertiaryFixed = Color(0xFF91F1FF),
+    tertiaryFixedDim = Color(0xFF73D5E2),
+    onTertiaryFixed = Color(0xFF001F23),
+    onTertiaryFixedVariant = Color(0xFF004F56),
+)
+
+// Semantic status dots. Kept slightly desaturated so they sit inside tonal
+// containers without screaming over the dynamic palette.
+val SignalGreen = Color(0xFF8CD9A2)
+val SignalAmber = Color(0xFFFFC46B)
+val SignalRed = Color(0xFFFFB4AB)

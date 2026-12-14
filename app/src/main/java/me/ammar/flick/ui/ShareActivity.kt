@@ -14,10 +14,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,22 +32,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import me.ammar.flick.FlickApp
-import me.ammar.flick.ui.theme.AppShapes
-import me.ammar.flick.ui.theme.AppSpacing
+import me.ammar.flick.ui.components.SquircleIconBadge
+import me.ammar.flick.ui.theme.FlickShapes
 import me.ammar.flick.ui.theme.FlickTheme
-import me.ammar.flick.ui.theme.PlumBackground
-import me.ammar.flick.ui.theme.PlumOutline
-import me.ammar.flick.ui.theme.PlumPrimary
-import me.ammar.flick.ui.theme.PlumSurfaceContainer
-import me.ammar.flick.ui.theme.PlumTextMuted
-import me.ammar.flick.ui.theme.PlumTextPrimary
+import me.ammar.flick.ui.theme.RelaySpacing
+import me.ammar.flick.ui.theme.WordmarkStyle
 
 /**
  * Entry point for the Android share sheet and the text selection menu.
@@ -74,6 +74,7 @@ class ShareActivity : ComponentActivity() {
         return when (intent.action) {
             Intent.ACTION_PROCESS_TEXT ->
                 intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+
             else -> intent.getStringExtra(Intent.EXTRA_TEXT)
         }
     }
@@ -89,46 +90,47 @@ private fun ShareMenu(text: String) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PlumBackground.copy(alpha = 0.86f))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f))
             .clickable { activity?.finish() },
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.lg)
+                .padding(horizontal = RelaySpacing.l)
                 .clickable { },
-            shape = AppShapes.CardLarge,
-            color = PlumSurfaceContainer,
-            tonalElevation = 8.dp
+            shape = FlickShapes.Hero,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 16.dp
         ) {
-            Column(modifier = Modifier.padding(AppSpacing.lg)) {
+            Column(modifier = Modifier.padding(RelaySpacing.xl)) {
                 Text(
                     text = "Flick",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = PlumTextPrimary,
-                    fontWeight = FontWeight.SemiBold
+                    style = WordmarkStyle,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.padding(top = AppSpacing.xxs))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = url ?: text.take(120),
+                    text = url ?: text.take(140),
                     style = MaterialTheme.typography.bodySmall,
-                    color = PlumTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.padding(top = AppSpacing.md))
+
+                Spacer(modifier = Modifier.height(RelaySpacing.l))
 
                 if (plugins.isEmpty()) {
                     Text(
-                        text = "No extensions installed. Open Flick and sync the repo.",
+                        text = "No extensions installed. Open Flick and sync the repository first.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PlumTextMuted
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 420.dp),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         items(plugins, key = { it.id }) { plugin ->
                             ShareActionRow(
@@ -159,28 +161,35 @@ private fun ShareActionRow(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = AppShapes.CardSmall,
-        color = PlumBackground,
-        border = androidx.compose.foundation.BorderStroke(width = 1.dp, color = PlumOutline)
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = FlickShapes.Small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            SquircleIconBadge(
+                imageVector = Icons.Outlined.Extension,
+                contentDescription = null,
+                size = 40.dp,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                polygon = MaterialShapes.Clover8Leaf
+            )
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = PlumPrimary,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    maxLines = 1
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = PlumTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )

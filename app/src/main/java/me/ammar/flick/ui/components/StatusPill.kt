@@ -14,35 +14,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import me.ammar.flick.ui.theme.AppShapes
-import me.ammar.flick.ui.theme.AppSpacing
+import me.ammar.flick.ui.theme.FlickShapes
 
 @Composable
 fun StatusPill(
     label: String,
-    activeColor: Color,
+    dotColor: Color,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Row(
         modifier = modifier
-            .background(color = containerColor, shape = AppShapes.ButtonPill)
-            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs),
+            .background(color = containerColor, shape = FlickShapes.Pill)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(color = activeColor, shape = CircleShape)
+                .background(color = dotColor, shape = CircleShape)
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.labelSmallEmphasized,
+            color = contentColor
         )
     }
 }
